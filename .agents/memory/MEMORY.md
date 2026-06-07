@@ -1,0 +1,1 @@
+- [BSH Expense App Setup](bsh-expense-setup.md) — Tailwind v4 + Clerk + zodResolver quirks that bit us during build.

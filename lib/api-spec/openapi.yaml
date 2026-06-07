@@ -1,0 +1,1717 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: BSH Travel Expense Manager API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: receipts
+    description: Receipt capture and management
+  - name: expense-reports
+    description: Expense report lifecycle
+  - name: travel-requests
+    description: Travel request management
+  - name: allowances
+    description: Per diem and mileage calculations
+  - name: cost-centers
+    description: Cost center master data
+  - name: projects
+    description: Project master data
+  - name: vendors
+    description: Vendor master data
+  - name: dashboard
+    description: Dashboard summaries and analytics
+  - name: reports
+    description: Reporting and analytics
+  - name: audit
+    description: Audit trail
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user (restricted to @bsh-infraconsult.com)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # USERS
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (admin only)
+      parameters:
+        - in: query
+          name: role
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user role/status/profile
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # COST CENTERS
+  /cost-centers:
+    get:
+      operationId: listCostCenters
+      tags: [cost-centers]
+      summary: List cost centers
+      responses:
+        "200":
+          description: Cost centers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CostCenter"
+    post:
+      operationId: createCostCenter
+      tags: [cost-centers]
+      summary: Create cost center
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CostCenterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostCenter"
+
+  # PROJECTS
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List projects
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  # VENDORS
+  /vendors:
+    get:
+      operationId: listVendors
+      tags: [vendors]
+      summary: List vendors (pre-configured + custom)
+      responses:
+        "200":
+          description: Vendors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vendor"
+    post:
+      operationId: createVendor
+      tags: [vendors]
+      summary: Create vendor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VendorInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vendor"
+
+  # RECEIPTS
+  /receipts:
+    get:
+      operationId: listReceipts
+      tags: [receipts]
+      summary: List receipts
+      parameters:
+        - in: query
+          name: reportId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: unassigned
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Receipts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Receipt"
+    post:
+      operationId: createReceipt
+      tags: [receipts]
+      summary: Upload receipt with OCR extraction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptInput"
+      responses:
+        "201":
+          description: Created receipt with OCR data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+
+  /receipts/{id}:
+    get:
+      operationId: getReceipt
+      tags: [receipts]
+      summary: Get receipt
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+    patch:
+      operationId: updateReceipt
+      tags: [receipts]
+      summary: Update receipt data
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptUpdate"
+      responses:
+        "200":
+          description: Updated receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+    delete:
+      operationId: deleteReceipt
+      tags: [receipts]
+      summary: Delete receipt
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # EXPENSE REPORTS
+  /expense-reports:
+    get:
+      operationId: listExpenseReports
+      tags: [expense-reports]
+      summary: List expense reports
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: userId
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Expense reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExpenseReport"
+    post:
+      operationId: createExpenseReport
+      tags: [expense-reports]
+      summary: Create expense report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseReportInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+
+  /expense-reports/{id}:
+    get:
+      operationId: getExpenseReport
+      tags: [expense-reports]
+      summary: Get expense report with receipts
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Expense report with receipts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReportDetail"
+    patch:
+      operationId: updateExpenseReport
+      tags: [expense-reports]
+      summary: Update expense report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseReportUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+    delete:
+      operationId: deleteExpenseReport
+      tags: [expense-reports]
+      summary: Delete draft expense report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /expense-reports/{id}/submit:
+    post:
+      operationId: submitExpenseReport
+      tags: [expense-reports]
+      summary: Submit expense report for approval
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+
+  /expense-reports/{id}/approve:
+    post:
+      operationId: approveExpenseReport
+      tags: [expense-reports]
+      summary: Approve expense report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalAction"
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+
+  /expense-reports/{id}/reject:
+    post:
+      operationId: rejectExpenseReport
+      tags: [expense-reports]
+      summary: Reject expense report
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalAction"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+
+  /expense-reports/{id}/reimburse:
+    post:
+      operationId: reimburseExpenseReport
+      tags: [expense-reports]
+      summary: Mark expense report as reimbursed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reimbursed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseReport"
+
+  # TRAVEL REQUESTS
+  /travel-requests:
+    get:
+      operationId: listTravelRequests
+      tags: [travel-requests]
+      summary: List travel requests
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: userId
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Travel requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TravelRequest"
+    post:
+      operationId: createTravelRequest
+      tags: [travel-requests]
+      summary: Create travel request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TravelRequestInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TravelRequest"
+
+  /travel-requests/{id}:
+    get:
+      operationId: getTravelRequest
+      tags: [travel-requests]
+      summary: Get travel request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Travel request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TravelRequest"
+    patch:
+      operationId: updateTravelRequest
+      tags: [travel-requests]
+      summary: Update travel request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TravelRequestUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TravelRequest"
+
+  /travel-requests/{id}/approve:
+    post:
+      operationId: approveTravelRequest
+      tags: [travel-requests]
+      summary: Approve travel request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalAction"
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TravelRequest"
+
+  /travel-requests/{id}/reject:
+    post:
+      operationId: rejectTravelRequest
+      tags: [travel-requests]
+      summary: Reject travel request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalAction"
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TravelRequest"
+
+  # ALLOWANCES
+  /allowances/per-diem/calculate:
+    post:
+      operationId: calculatePerDiem
+      tags: [allowances]
+      summary: Calculate per diem allowance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerDiemInput"
+      responses:
+        "200":
+          description: Calculated per diem
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PerDiemResult"
+
+  /allowances/mileage/calculate:
+    post:
+      operationId: calculateMileage
+      tags: [allowances]
+      summary: Calculate mileage reimbursement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MileageInput"
+      responses:
+        "200":
+          description: Calculated mileage
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MileageResult"
+
+  /allowances/rates:
+    get:
+      operationId: getAllowanceRates
+      tags: [allowances]
+      summary: Get current statutory allowance rates
+      responses:
+        "200":
+          description: Current rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AllowanceRates"
+
+  # DASHBOARD
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard summary — totals, pending counts, spend trends
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent activity feed
+      responses:
+        "200":
+          description: Recent activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/pending-approvals:
+    get:
+      operationId: getPendingApprovals
+      tags: [dashboard]
+      summary: Items pending approval for current approver
+      responses:
+        "200":
+          description: Pending approvals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingApprovalItem"
+
+  # REPORTS
+  /reports/by-category:
+    get:
+      operationId: getReportByCategory
+      tags: [reports]
+      summary: Expense totals grouped by category
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Category breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryBreakdown"
+
+  /reports/by-cost-center:
+    get:
+      operationId: getReportByCostCenter
+      tags: [reports]
+      summary: Expense totals grouped by cost center
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Cost center breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CostCenterBreakdown"
+
+  /reports/monthly-trend:
+    get:
+      operationId: getMonthlyTrend
+      tags: [reports]
+      summary: Monthly spend trend for last 12 months
+      responses:
+        "200":
+          description: Monthly trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTrendItem"
+
+  # AUDIT
+  /audit-trail:
+    get:
+      operationId: getAuditTrail
+      tags: [audit]
+      summary: Audit trail log
+      parameters:
+        - in: query
+          name: entityType
+          schema:
+            type: string
+        - in: query
+          name: entityId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: userId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEntry"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    # AUTH
+    RegisterInput:
+      type: object
+      required: [email, password, firstName, lastName, department]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+        firstName:
+          type: string
+        lastName:
+          type: string
+        department:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    # USER
+    User:
+      type: object
+      required: [id, email, firstName, lastName, role, status, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        department:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [traveler, approver, accounting, administrator, management, auditor]
+        status:
+          type: string
+          enum: [active, inactive, pending]
+        costCenterId:
+          type: ["integer", "null"]
+        costCenterName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    UserUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        department:
+          type: string
+        role:
+          type: string
+          enum: [traveler, approver, accounting, administrator, management, auditor]
+        status:
+          type: string
+          enum: [active, inactive, pending]
+        costCenterId:
+          type: ["integer", "null"]
+
+    # COST CENTER
+    CostCenter:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    CostCenterInput:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+
+    # PROJECT
+    Project:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+        costCenterName:
+          type: ["string", "null"]
+        active:
+          type: boolean
+
+    ProjectInput:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+
+    # VENDOR
+    Vendor:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        defaultCategory:
+          type: ["string", "null"]
+        defaultTaxRate:
+          type: ["number", "null"]
+        defaultCostCenterId:
+          type: ["integer", "null"]
+        isPreset:
+          type: boolean
+        isFavorite:
+          type: boolean
+
+    VendorInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        defaultCategory:
+          type: string
+        defaultTaxRate:
+          type: ["number", "null"]
+        defaultCostCenterId:
+          type: ["integer", "null"]
+
+    # RECEIPT
+    Receipt:
+      type: object
+      required: [id, userId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        reportId:
+          type: ["integer", "null"]
+        reportName:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        fileName:
+          type: ["string", "null"]
+        vendor:
+          type: ["string", "null"]
+        receiptDate:
+          type: ["string", "null"]
+          format: date
+        grossAmount:
+          type: ["number", "null"]
+        netAmount:
+          type: ["number", "null"]
+        taxAmount:
+          type: ["number", "null"]
+        taxRate:
+          type: ["number", "null"]
+        currency:
+          type: string
+          default: EUR
+        category:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [pending, verified, rejected]
+        ocrConfidence:
+          type: ["number", "null"]
+        hash:
+          type: ["string", "null"]
+        isDuplicate:
+          type: boolean
+        policyViolation:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ReceiptInput:
+      type: object
+      required: [currency]
+      properties:
+        imageData:
+          type: ["string", "null"]
+          description: Base64 encoded image data
+        fileName:
+          type: ["string", "null"]
+        vendor:
+          type: ["string", "null"]
+        receiptDate:
+          type: ["string", "null"]
+          format: date
+        grossAmount:
+          type: ["number", "null"]
+        netAmount:
+          type: ["number", "null"]
+        taxAmount:
+          type: ["number", "null"]
+        taxRate:
+          type: ["number", "null"]
+        currency:
+          type: string
+          default: EUR
+        category:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+        reportId:
+          type: ["integer", "null"]
+
+    ReceiptUpdate:
+      type: object
+      properties:
+        vendor:
+          type: string
+        receiptDate:
+          type: string
+          format: date
+        grossAmount:
+          type: number
+        netAmount:
+          type: number
+        taxAmount:
+          type: number
+        taxRate:
+          type: number
+        currency:
+          type: string
+        category:
+          type: string
+        notes:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+        reportId:
+          type: ["integer", "null"]
+        status:
+          type: string
+
+    # EXPENSE REPORT
+    ExpenseReport:
+      type: object
+      required: [id, userId, name, status, totalAmount, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        name:
+          type: string
+        period:
+          type: ["string", "null"]
+        costCenterId:
+          type: ["integer", "null"]
+        costCenterName:
+          type: ["string", "null"]
+        projectId:
+          type: ["integer", "null"]
+        projectName:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected, reimbursed]
+        totalAmount:
+          type: number
+        currency:
+          type: string
+          default: EUR
+        receiptCount:
+          type: integer
+        rejectionReason:
+          type: ["string", "null"]
+        approvedAt:
+          type: ["string", "null"]
+          format: date-time
+        approvedBy:
+          type: ["string", "null"]
+        submittedAt:
+          type: ["string", "null"]
+          format: date-time
+        reimbursedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    ExpenseReportDetail:
+      allOf:
+        - $ref: "#/components/schemas/ExpenseReport"
+        - type: object
+          properties:
+            receipts:
+              type: array
+              items:
+                $ref: "#/components/schemas/Receipt"
+            categoryBreakdown:
+              type: array
+              items:
+                $ref: "#/components/schemas/CategoryBreakdown"
+
+    ExpenseReportInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        period:
+          type: ["string", "null"]
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+        currency:
+          type: string
+          default: EUR
+
+    ExpenseReportUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        period:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+
+    ApprovalAction:
+      type: object
+      properties:
+        comment:
+          type: ["string", "null"]
+
+    # TRAVEL REQUEST
+    TravelRequest:
+      type: object
+      required: [id, userId, purpose, destination, startDate, endDate, status, estimatedCost, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        purpose:
+          type: string
+        destination:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        estimatedCost:
+          type: number
+        currency:
+          type: string
+          default: EUR
+        costCenterId:
+          type: ["integer", "null"]
+        costCenterName:
+          type: ["string", "null"]
+        projectId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [draft, submitted, approved, rejected]
+        approvedAt:
+          type: ["string", "null"]
+          format: date-time
+        approvedBy:
+          type: ["string", "null"]
+        rejectionReason:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    TravelRequestInput:
+      type: object
+      required: [purpose, destination, startDate, endDate, estimatedCost]
+      properties:
+        purpose:
+          type: string
+        destination:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        estimatedCost:
+          type: number
+        currency:
+          type: string
+          default: EUR
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+
+    TravelRequestUpdate:
+      type: object
+      properties:
+        purpose:
+          type: string
+        destination:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        estimatedCost:
+          type: number
+        currency:
+          type: string
+        costCenterId:
+          type: ["integer", "null"]
+        projectId:
+          type: ["integer", "null"]
+
+    # ALLOWANCES
+    PerDiemInput:
+      type: object
+      required: [startDate, endDate, destination]
+      properties:
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        destination:
+          type: string
+        breakfastDays:
+          type: integer
+          default: 0
+        lunchDays:
+          type: integer
+          default: 0
+        dinnerDays:
+          type: integer
+          default: 0
+
+    PerDiemResult:
+      type: object
+      required: [totalDays, totalHours, baseAmount, deductions, netAmount, currency]
+      properties:
+        totalDays:
+          type: integer
+        totalHours:
+          type: number
+        baseAmount:
+          type: number
+        deductions:
+          type: number
+        netAmount:
+          type: number
+        currency:
+          type: string
+        rateApplied:
+          type: number
+        breakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              amount:
+                type: number
+              deduction:
+                type: number
+
+    MileageInput:
+      type: object
+      required: [distance, vehicleType]
+      properties:
+        origin:
+          type: string
+        destination:
+          type: string
+        distance:
+          type: number
+          description: Distance in km
+        vehicleType:
+          type: string
+          enum: [car, motorcycle, bicycle]
+        isCompanyCar:
+          type: boolean
+          default: false
+
+    MileageResult:
+      type: object
+      required: [distance, ratePerKm, amount, currency]
+      properties:
+        distance:
+          type: number
+        ratePerKm:
+          type: number
+        amount:
+          type: number
+        currency:
+          type: string
+
+    AllowanceRates:
+      type: object
+      required: [mileage, perDiem]
+      properties:
+        mileage:
+          type: object
+          properties:
+            car:
+              type: number
+            motorcycle:
+              type: number
+            bicycle:
+              type: number
+        perDiem:
+          type: object
+          properties:
+            domestic:
+              type: object
+              properties:
+                fullDay:
+                  type: number
+                partialDay:
+                  type: number
+                accommodation:
+                  type: number
+            international:
+              type: object
+              additionalProperties:
+                type: number
+        effectiveDate:
+          type: string
+          format: date
+
+    # DASHBOARD
+    DashboardSummary:
+      type: object
+      required: [pendingReports, pendingApprovals, thisMonthSpend, lastMonthSpend, totalReimbursed, reportsByStatus]
+      properties:
+        pendingReports:
+          type: integer
+        pendingApprovals:
+          type: integer
+        thisMonthSpend:
+          type: number
+        lastMonthSpend:
+          type: number
+        totalReimbursed:
+          type: number
+        reportsByStatus:
+          type: object
+          properties:
+            draft:
+              type: integer
+            submitted:
+              type: integer
+            approved:
+              type: integer
+            rejected:
+              type: integer
+            reimbursed:
+              type: integer
+        topCategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryBreakdown"
+
+    ActivityItem:
+      type: object
+      required: [id, type, title, timestamp]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [receipt_uploaded, report_submitted, report_approved, report_rejected, report_reimbursed, travel_request_approved]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+        entityId:
+          type: integer
+        entityType:
+          type: string
+        userName:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
+
+    PendingApprovalItem:
+      type: object
+      required: [id, type, title, submittedBy, submittedAt, amount, status]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [expense_report, travel_request]
+        title:
+          type: string
+        submittedBy:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+        daysWaiting:
+          type: integer
+        hasViolations:
+          type: boolean
+
+    # REPORTS
+    CategoryBreakdown:
+      type: object
+      required: [category, amount, count]
+      properties:
+        category:
+          type: string
+        amount:
+          type: number
+        count:
+          type: integer
+        currency:
+          type: string
+
+    CostCenterBreakdown:
+      type: object
+      required: [costCenterId, costCenterName, amount, count]
+      properties:
+        costCenterId:
+          type: integer
+        costCenterName:
+          type: string
+        amount:
+          type: number
+        count:
+          type: integer
+        currency:
+          type: string
+
+    MonthlyTrendItem:
+      type: object
+      required: [month, year, totalAmount, reportCount]
+      properties:
+        month:
+          type: integer
+        year:
+          type: integer
+        label:
+          type: string
+        totalAmount:
+          type: number
+        reportCount:
+          type: integer
+        currency:
+          type: string
+
+    # AUDIT
+    AuditEntry:
+      type: object
+      required: [id, entityType, entityId, action, userId, timestamp]
+      properties:
+        id:
+          type: integer
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        action:
+          type: string
+        userId:
+          type: integer
+        userName:
+          type: ["string", "null"]
+        oldValue:
+          type: ["string", "null"]
+        newValue:
+          type: ["string", "null"]
+        reason:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
